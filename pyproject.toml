@@ -1,0 +1,30 @@
+[project]
+name = "vllm-cpu-attn"
+version = "0.1.0"
+description = "Python wrapper for vLLM CPU Attention kernels"
+readme = "README.md"
+authors = [
+    { name = "ducviet00", email = "vietyb00@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "torch>=2.4.0",
+]
+
+[build-system]
+requires = ["setuptools>=61.0", "torch"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.uv]
+no-build-isolation-package = ["vllm-cpu-attn"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
