@@ -1,6 +1,6 @@
 import importlib.util
+import os
 import platform
-import subprocess
 import sys
 from pathlib import Path
 from setuptools import setup
@@ -10,20 +10,6 @@ import torch
 ROOT_DIR = Path(__file__).resolve().parent
 VLLM_CSRC_DIR = ROOT_DIR / "third_party" / "vllm" / "csrc"
 VLLM_CPU_DIR = VLLM_CSRC_DIR / "cpu"
-
-
-def _compiler_supports_flag(flag: str) -> bool:
-    try:
-        res = subprocess.run(
-            ["c++", "-x", "c++", flag, "-E", "-"],
-            input=b"",
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            check=False,
-        )
-        return res.returncode == 0
-    except OSError:
-        return False
 
 
 def _get_compile_and_link_args() -> tuple[list[str], list[str]]:
@@ -49,7 +35,7 @@ def _get_compile_and_link_args() -> tuple[list[str], list[str]]:
                     "-mavx512vnni",
                     "-DCPU_CAPABILITY_AMXBF16",
                 ])
-                if _compiler_supports_flag("-mamx-fp8"):
+                if os.environ.get("VLLM_CPU_AMX_FP8") == "1":
                     cxx_args.extend(["-mamx-fp8", "-DCPU_CAPABILITY_AMXFP8"])
         else:
             cxx_args.append("-mavx2")

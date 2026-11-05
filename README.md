@@ -1,40 +1,38 @@
 # vllm-cpu-attn
 
-Standalone Python wrapper for vLLM's CPU Attention kernels ([`csrc/cpu`](https://github.com/vllm-project/vllm/tree/main/csrc/cpu)), compiled directly from the upstream `vllm` git submodule (`third_party/vllm`) without copying kernel code.
+Standalone Python wrapper for vLLM's CPU Attention kernels ([`csrc/cpu`](https://github.com/vllm-project/vllm/tree/main/csrc/cpu)), linked directly against the upstream `vllm` git submodule (`third_party/vllm`) with `shallow = true` in [`.gitmodules`](.gitmodules) and zero copied kernel code.
 
 ## Prerequisites
 
 - Linux or macOS (`x86_64` with AVX2 / AVX-512 / AMX, `aarch64` with NEON/BF16, `ppc64le` VSX, `s390x` VXE, or `riscv64` RVV)
-- Python $\ge 3.12$
+- Python $\ge 3.12$, `torch`, `setuptools`, and `git`
 - A C++20 compiler with OpenMP support (e.g., `g++ >= 12.3` on x86_64)
 
 ## Installation
 
-### 1. Clone and initialize the vLLM submodule
+### Direct install from GitHub
+
+Ensure `torch` and `setuptools` are installed in your environment first, then install with `--no-build-isolation` (`uv` automatically initializes the `third_party/vllm` submodule):
 
 ```bash
-git clone <your-repo-url> vllm-cpu-attn
-cd vllm-cpu-attn
-git submodule update --init --depth 1
+uv pip install torch setuptools --index-url https://download.pytorch.org/whl/cpu
+uv pip install --no-build-isolation git+https://github.com/ducviet00/vllm-cpu-attention.git
 ```
 
-### 2. Build and install
+### Local development install (shallow + sparse checkout of `csrc/cpu` only)
 
-**Using `uv` (recommended):**
 ```bash
+git clone https://github.com/ducviet00/vllm-cpu-attention.git
+cd vllm-cpu-attention
+git submodule update --init --depth 1 --filter=blob:none
+git -C third_party/vllm sparse-checkout set --no-cone '/csrc/cpu/'
 uv sync
-```
-
-**Using `pip`:**
-```bash
-pip install torch --index-url https://download.pytorch.org/whl/cpu
-pip install --no-build-isolation -e .
 ```
 
 ### Updating to a newer upstream vLLM commit
 
 ```bash
-git -C third_party/vllm fetch --depth 1 origin main
+git -C third_party/vllm fetch --depth 1 --filter=blob:none origin main
 git -C third_party/vllm checkout FETCH_HEAD
 uv sync --reinstall-package vllm-cpu-attn
 ```
