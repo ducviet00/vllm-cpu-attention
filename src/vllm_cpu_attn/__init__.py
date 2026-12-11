@@ -217,12 +217,48 @@ def compute_slot_mapping(
     return slot_mapping
 
 
+def greedy_argmax(logits: torch.Tensor) -> torch.Tensor:
+    """Row-wise argmax of float32 [batch, vocab] logits. Returns int64 [batch]."""
+    return _C.greedy_argmax(logits)
+
+
+def fused_gumbel_argmax(logits: torch.Tensor, seeds: torch.Tensor) -> torch.Tensor:
+    """Gumbel-max sample of float32 [batch, vocab] logits with int64 [batch] seeds."""
+    return _C.fused_gumbel_argmax(logits, seeds)
+
+
+def gumbel_sample(
+    logits: torch.Tensor,
+    expanded_idx_mapping: torch.Tensor,
+    temperature: torch.Tensor,
+    seeds: torch.Tensor,
+    positions: torch.Tensor,
+    apply_temperature: bool = True,
+    is_drafting: bool = False,
+    use_fp64: bool = False,
+) -> torch.Tensor:
+    """vLLM model-runner-v2 Gumbel sampler. Greedy for rows with temperature == 0."""
+    return _C.gumbel_sample_cpu(
+        logits,
+        expanded_idx_mapping,
+        temperature,
+        seeds,
+        positions,
+        apply_temperature,
+        is_drafting,
+        use_fp64,
+    )
+
+
 __all__ = [
     "_C",
     "attention_with_kv_cache",
     "compute_slot_mapping",
+    "fused_gumbel_argmax",
     "get_isa",
     "get_scheduler_metadata",
+    "greedy_argmax",
+    "gumbel_sample",
     "has_amx_fp8",
     "has_isa",
     "mla_decode_kvcache",

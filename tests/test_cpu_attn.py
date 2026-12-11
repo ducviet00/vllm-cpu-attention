@@ -133,7 +133,28 @@ def test_compute_slot_mapping_and_mla():
     assert not torch.isnan(out).any()
 
 
+def test_sampling():
+    torch.manual_seed(0)
+    logits = torch.randn(4, 1000, dtype=torch.float32)
+    assert torch.equal(vllm_cpu_attn.greedy_argmax(logits), logits.argmax(-1))
+
+    seeds = torch.arange(4, dtype=torch.int64)
+    a = vllm_cpu_attn.fused_gumbel_argmax(logits, seeds)
+    assert torch.equal(a, vllm_cpu_attn.fused_gumbel_argmax(logits, seeds))  # deterministic per seed
+    assert ((a >= 0) & (a < 1000)).all()
+
+    # temperature 0 rows are greedy, others sample
+    idx_mapping = torch.arange(4, dtype=torch.int64)
+    temperature = torch.tensor([0.0, 0.0, 1.0, 1.0], dtype=torch.float32)
+    positions = torch.zeros(4, dtype=torch.int64)
+    out = vllm_cpu_attn.gumbel_sample(logits, idx_mapping, temperature, seeds, positions)
+    assert torch.equal(out[:2], logits[:2].argmax(-1))
+    assert ((out >= 0) & (out < 1000)).all()
+
+
+
 if __name__ == "__main__":
     test_paged_attention()
     test_compute_slot_mapping_and_mla()
+    test_sampling()
     print("All tests passed!")

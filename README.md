@@ -138,7 +138,26 @@ vllm_cpu_attn.mla_decode_kvcache(
 ) -> torch.Tensor
 ```
 
-### 6. ISA Helpers
+### 6. Sampling
+
+Logits are `float32 [batch, vocab]`, but `gumbel_sample` also accepts bf16 and fp16. Each function returns `int64 [batch]` token ids.
+
+```python
+vllm_cpu_attn.greedy_argmax(logits) -> torch.Tensor
+vllm_cpu_attn.fused_gumbel_argmax(logits, seeds) -> torch.Tensor  # seeds: int64 [batch]
+vllm_cpu_attn.gumbel_sample(
+    logits: torch.Tensor,               # float32/bf16/fp16 [num_tokens, vocab], stride(1) == 1
+    expanded_idx_mapping: torch.Tensor, # int64 [num_tokens], token -> request index
+    temperature: torch.Tensor,          # float32 [num_reqs], 0.0 means greedy
+    seeds: torch.Tensor,                # int64 [num_reqs]
+    positions: torch.Tensor,            # int64 [num_tokens]
+    apply_temperature: bool = True,
+    is_drafting: bool = False,
+    use_fp64: bool = False,
+) -> torch.Tensor
+```
+
+### 7. ISA Helpers
 
 - `vllm_cpu_attn.get_isa(dtype=torch.bfloat16, block_size=32, head_size=None, kv_cache_dtype=None) -> str`: Returns the best supported ISA string (`"amx"`, `"amx_fp8"`, `"vec"`, `"vec16"`, `"neon"`, `"rvv"`, `"vsx"`, or `"vxe"`).
 - `vllm_cpu_attn.has_isa(isa: str) -> bool`: Checks whether the binary/CPU supports a given ISA (`"amx_fp8"`, `"rvv"`).

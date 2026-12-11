@@ -90,17 +90,20 @@ class DispatchBuildExt(BuildExtension):
 
 cxx_args, link_args = _get_compile_and_link_args()
 
+sources = [
+    "csrc/bindings.cpp",
+    "third_party/vllm/csrc/cpu/cpu_attn.cpp",
+    "third_party/vllm/csrc/cpu/cpu_isa.cpp",
+    "third_party/vllm/csrc/cpu/utils.cpp",
+    "third_party/vllm/csrc/cpu/mla_decode.cpp",
+    "third_party/vllm/csrc/cpu/sampling_kernels.cpp",
+]
+
 setup(
     ext_modules=[
         CppExtension(
             name="vllm_cpu_attn._C",
-            sources=[
-                "csrc/bindings.cpp",
-                "third_party/vllm/csrc/cpu/cpu_attn.cpp",
-                "third_party/vllm/csrc/cpu/cpu_isa.cpp",
-                "third_party/vllm/csrc/cpu/utils.cpp",
-                "third_party/vllm/csrc/cpu/mla_decode.cpp",
-            ],
+            sources=sources,
             include_dirs=[
                 str(VLLM_CSRC_DIR),
                 str(VLLM_CPU_DIR),

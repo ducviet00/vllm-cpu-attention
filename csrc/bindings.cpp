@@ -45,6 +45,18 @@ void compute_slot_mapping_kernel_impl(
     const torch::Tensor block_table, torch::Tensor slot_mapping,
     const int64_t block_size);
 
+torch::Tensor greedy_argmax(const torch::Tensor& logits);
+torch::Tensor fused_gumbel_argmax(const torch::Tensor& logits,
+                                  const torch::Tensor& seeds);
+torch::Tensor gumbel_sample_cpu(const torch::Tensor& logits,
+                                const torch::Tensor& expanded_idx_mapping,
+                                const torch::Tensor& temperature,
+                                const torch::Tensor& seeds,
+                                const torch::Tensor& positions,
+                                bool apply_temperature, bool is_drafting,
+                                bool use_fp64);
+
+
 TORCH_LIBRARY_FRAGMENT(_C, ops) {
   ops.def("cpu_has_amx_fp8() -> bool", &cpu_has_amx_fp8);
   ops.def("cpu_attn_has_isa(str isa) -> bool", &cpu_attn_has_isa);
@@ -81,6 +93,14 @@ TORCH_LIBRARY_FRAGMENT(_C, ops) {
       "positions, Tensor block_table, Tensor(a3!) slot_mapping, SymInt "
       "block_size) -> ()",
       &compute_slot_mapping_kernel_impl);
+  ops.def("greedy_argmax(Tensor logits) -> Tensor", &greedy_argmax);
+  ops.def("fused_gumbel_argmax(Tensor logits, Tensor seeds) -> Tensor",
+          &fused_gumbel_argmax);
+  ops.def(
+      "gumbel_sample_cpu(Tensor logits, Tensor expanded_idx_mapping, "
+      "Tensor temperature, Tensor seeds, Tensor positions, "
+      "bool apply_temperature, bool is_drafting, bool use_fp64) -> Tensor",
+      &gumbel_sample_cpu);
 }
 
 PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
@@ -114,4 +134,11 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
   m.def("compute_slot_mapping_kernel_impl", &compute_slot_mapping_kernel_impl,
         py::arg("query_start_loc"), py::arg("positions"),
         py::arg("block_table"), py::arg("slot_mapping"), py::arg("block_size"));
+  m.def("greedy_argmax", &greedy_argmax, py::arg("logits"));
+  m.def("fused_gumbel_argmax", &fused_gumbel_argmax, py::arg("logits"),
+        py::arg("seeds"));
+  m.def("gumbel_sample_cpu", &gumbel_sample_cpu, py::arg("logits"),
+        py::arg("expanded_idx_mapping"), py::arg("temperature"),
+        py::arg("seeds"), py::arg("positions"), py::arg("apply_temperature"),
+        py::arg("is_drafting"), py::arg("use_fp64"));
 }
